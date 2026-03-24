@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "Run API + Web",
+    "Projects": [
+      {
+        "Path": "src\\PubgStatsApp\\PubgStatsApp.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "src\\PubgStats.Web\\PubgStats.Web.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]

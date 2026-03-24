@@ -1,0 +1,172 @@
+@model PubgStats.Web.Models.DashboardPageViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var modeLookup = Model.Stats?.GameModeStats ?? new Dictionary<string, PubgStats.Web.Models.GameModeStatsDto>(StringComparer.OrdinalIgnoreCase);
+    var modeDefinitions = new[]
+    {
+        new { Label = "Solo TPP", Keys = new[] { "solo", "solo-tpp" } },
+        new { Label = "Duo TPP", Keys = new[] { "duo", "duo-tpp" } },
+        new { Label = "Squad TPP", Keys = new[] { "squad", "squad-tpp" } },
+        new { Label = "Solo FPP", Keys = new[] { "solo-fpp" } },
+        new { Label = "Duo FPP", Keys = new[] { "duo-fpp" } },
+        new { Label = "Squad FPP", Keys = new[] { "squad-fpp" } }
+    };
+    var modes = modeDefinitions
+        .Select(mode => new
+        {
+            mode.Label,
+            Value = mode.Keys
+                .Select(key => modeLookup.TryGetValue(key, out var stats) ? stats : null)
+                .FirstOrDefault(stats => stats is not null)
+        })
+        .ToList();
+    var bestMode = modeLookup
+        .OrderByDescending(entry => entry.Value.Wins)
+        .ThenByDescending(entry => entry.Value.Kills)
+        .FirstOrDefault();
+    var bestModeLabel = bestMode.Key switch
+    {
+        "solo" => "Solo TPP",
+        "duo" => "Duo TPP",
+        "squad" => "Squad TPP",
+        "solo-tpp" => "Solo TPP",
+        "duo-tpp" => "Duo TPP",
+        "squad-tpp" => "Squad TPP",
+        "solo-fpp" => "Solo FPP",
+        "duo-fpp" => "Duo FPP",
+        "squad-fpp" => "Squad FPP",
+        _ => bestMode.Key ?? "N/A"
+    };
+}
+
+<section class="hero">
+    <div class="hero-copy">
+        <p class="eyebrow">PUBG Match Intel</p>
+        <h1>Track lifetime performance and recent match history in one place.</h1>
+        <p class="hero-text">
+            Search a player by platform, pull their current lifetime stats from the PUBG API,
+            and scan the latest matches in a cleaner dashboard than raw JSON.
+        </p>
+    </div>
+
+    <div class="search-panel">
+        <form asp-action="Index" method="post" class="search-form">
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+            <div class="field-grid">
+                <label class="field">
+                    <span>Platform</span>
+                    <select asp-for="Search.Platform">
+                        <option value="steam">Steam</option>
+                        <option value="kakao">Kakao</option>
+                        <option value="xbox">Xbox</option>
+                        <option value="psn">PlayStation</option>
+                    </select>
+                </label>
+
+                <label class="field field-wide">
+                    <span>Player name</span>
+                    <input asp-for="Search.PlayerName" placeholder="Enter a PUBG player name" />
+                    <span asp-validation-for="Search.PlayerName" class="field-error"></span>
+                </label>
+
+                <label class="field">
+                    <span>Matches</span>
+                    <input asp-for="Search.MatchCount" type="number" min="1" max="10" />
+                    <span asp-validation-for="Search.MatchCount" class="field-error"></span>
+                </label>
+            </div>
+
+            <button type="submit" class="search-button">Load dashboard</button>
+        </form>
+    </div>
+</section>
+
+@if (Model.Stats is not null)
+{
+    <section class="summary-strip">
+        <article class="summary-card">
+            <span class="summary-label">Player</span>
+            <strong>@Model.Stats.PlayerName</strong>
+            <span>@Model.Stats.Platform</span>
+        </article>
+        <article class="summary-card">
+            <span class="summary-label">Best Mode</span>
+            <strong>@bestModeLabel</strong>
+            <span>@(bestMode.Value?.Wins ?? 0) wins</span>
+        </article>
+        <article class="summary-card">
+            <span class="summary-label">Recent Matches</span>
+            <strong>@(Model.MatchHistory?.Matches.Count ?? 0)</strong>
+            <span>Loaded from match history</span>
+        </article>
+    </section>
+
+    <section class="content-grid">
+        <article class="panel">
+            <div class="panel-heading">
+                <p class="eyebrow">Lifetime Stats</p>
+                <h2>By game mode</h2>
+            </div>
+
+            <div class="mode-grid">
+                @foreach (var mode in modes)
+                {
+                    <div class="mode-card">
+                        <h3>@mode.Label</h3>
+                        @if (mode.Value is null)
+                        {
+                            <p class="empty-state">No stats returned for this mode.</p>
+                        }
+                        else
+                        {
+                            <dl>
+                                <div><dt>Kills</dt><dd>@mode.Value.Kills</dd></div>
+                                <div><dt>Wins</dt><dd>@mode.Value.Wins</dd></div>
+                                <div><dt>Top 10s</dt><dd>@mode.Value.Top10s</dd></div>
+                                <div><dt>Rounds</dt><dd>@mode.Value.RoundsPlayed</dd></div>
+                                <div><dt>Damage</dt><dd>@mode.Value.DamageDealt.ToString("N0")</dd></div>
+                                <div><dt>Longest Kill</dt><dd>@mode.Value.LongestKill.ToString("N1") m</dd></div>
+                            </dl>
+                        }
+                    </div>
+                }
+            </div>
+        </article>
+
+        <article class="panel">
+            <div class="panel-heading">
+                <p class="eyebrow">Match History</p>
+                <h2>Recent activity</h2>
+            </div>
+
+            @if (Model.MatchHistory?.Matches.Any() == true)
+            {
+                <div class="timeline">
+                    @foreach (var match in Model.MatchHistory.Matches)
+                    {
+                        <div class="timeline-item">
+                            <div>
+                                <strong>@match.GameMode</strong>
+                                <p>@match.MapName • @match.MatchType</p>
+                            </div>
+                            <div class="timeline-meta">
+                                <span>@match.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                                <span>@(match.DurationSeconds / 60) min</span>
+                                <span>Rank @(match.Rank?.ToString() ?? "N/A")</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="empty-state">No recent matches were returned for this player.</p>
+            }
+        </article>
+    </section>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

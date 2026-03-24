@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+.appdata/
+.dotnet/
+.nuget/
+.userprofile/
+*.user
+*.suo
+appsettings.Development.json
+src/*/appsettings.Development.json

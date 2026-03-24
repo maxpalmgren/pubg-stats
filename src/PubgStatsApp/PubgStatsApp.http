@@ -1,0 +1,14 @@
+@PubgStatsApp_HostAddress = http://localhost:5148
+
+GET {{PubgStatsApp_HostAddress}}/
+Accept: application/json
+
+###
+
+GET {{PubgStatsApp_HostAddress}}/api/players/steam/shroud/stats
+Accept: application/json
+
+###
+
+GET {{PubgStatsApp_HostAddress}}/api/players/steam/shroud/matches?count=5
+Accept: application/json
